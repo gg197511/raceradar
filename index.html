@@ -54,6 +54,7 @@
       width: 100%;
       height: 100%;
       background: #1e293b;
+      position: relative;
     }
 
     #sidebar {
@@ -426,6 +427,19 @@
     </div>
   </aside>
 
+  <script>
+    window.addEventListener("error", (e) => {
+      const mapEl = document.getElementById("map");
+      if (mapEl) {
+        mapEl.insertAdjacentHTML(
+          "afterbegin",
+          `<div style="position:absolute;inset:16px;z-index:2000;background:#450a0a;color:#fecaca;border:1px solid #f87171;padding:16px;border-radius:10px;font-size:14px;">
+            <strong>Error JS:</strong> ${e.message || "Error desconocido"}
+          </div>`
+        );
+      }
+    });
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <script>
@@ -571,16 +585,24 @@
       document.getElementById("map").innerHTML =
         '<div class="map-fallback">No se ha podido cargar Leaflet desde jsDelivr.</div>';
     } else {
-      map = L.map("map", { center: [41.25, 1.35], zoom: 8 });
-
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-      }).addTo(map);
-
-      markersLayer = L.layerGroup().addTo(map);
-      document.getElementById("btn-buscar").addEventListener("click", () => buscarCarreras(true));
-      buscarCarreras(false);
+      try {
+        map = L.map("map", { center: [41.25, 1.35], zoom: 8 });
+        const tiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap contributors"
+        });
+        tiles.on("tileerror", () => {
+          document.getElementById("results-count").textContent =
+            "Error cargando teselas del mapa (revisa red/bloqueador)";
+        });
+        tiles.addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+        document.getElementById("btn-buscar").addEventListener("click", () => buscarCarreras(true));
+        buscarCarreras(false);
+      } catch (err) {
+        document.getElementById("map").innerHTML =
+          `<div class="map-fallback">Fallo al iniciar Leaflet: ${err.message}</div>`;
+      }
     }
 
     function getColorByDistance(km) {
@@ -600,4 +622,72 @@
       const svgHtml =
         carrera.tipo === "trail"
           ? `<svg width="24" height="24" viewBox="0 0 24 24" style="filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));"><polygon points="12,2 22,20 2,20" fill="${color}" stroke="#0f172a" stroke-width="2" /></svg>`
-          : `<svg width="20" height="20" viewBox="0 0 20 20" style="filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));"><circle cx="10" cy="10" r="8" fill="${color}" stroke="#0f172a" stroke-width="2" /></
+          : `<svg width="20" height="20" viewBox="0 0 20 20" style="filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));"><circle cx="10" cy="10" r="8" fill="${color}" stroke="#0f172a" stroke-width="2" /></svg>`;
+
+      return L.divIcon({
+        html: svgHtml,
+        className: "",
+        iconSize: carrera.tipo === "trail" ? [24, 24] : [20, 20],
+        iconAnchor: carrera.tipo === "trail" ? [12, 18] : [10, 10]
+      });
+    }
+
+    function mostrarDetalleCarrera(c) {
+      const detailBox = document.getElementById("detail-box");
+      const badgeClass = getBadgeClassByDistance(c.distancia);
+      const tipoLabel = c.tipo === "trail" ? "▲ Trail" : "● Asfalto";
+
+      const extrasHtml =
+        c.enlacesExtra && c.enlacesExtra.length > 0
+          ? `<div class="links-section"><h4>Más información</h4>${c.enlacesExtra
+              .map((l) => `<a class="race-link link-extra" href="${l.url}" target="_blank" rel="noopener noreferrer">🔗 ${l.titulo}</a>`)
+              .join("")}</div>`
+          : "";
+
+      detailBox.innerHTML = `
+        <div class="badge-row">
+          <span class="badge badge-tipo">${tipoLabel}</span>
+          <span class="badge ${badgeClass}">${c.distancia} km</span>
+        </div>
+        <h2 class="detail-title">${c.nombre}</h2>
+        <div class="detail-meta">
+          <span>📍 ${c.ubicacion}</span>
+          <span>📅 ${c.fecha}</span>
+        </div>
+        <div class="links-section">
+          <h4>Enlaces oficiales</h4>
+          <a class="race-link link-primary" href="${c.urlInfo}" target="_blank" rel="noopener noreferrer">🌐 Web oficial / Información</a>
+          <a class="race-link link-inscripcion" href="${c.urlInscripcion}" target="_blank" rel="noopener noreferrer">📝 Página de inscripción</a>
+        </div>
+        ${extrasHtml}
+      `;
+
+      if (sidebar.classList.contains("collapsed")) {
+        toggleSidebar();
+      }
+    }
+
+    function buscarCarreras(respetarArea = true) {
+      if (!markersLayer) return;
+      markersLayer.clearLayers();
+
+      const tipo = document.getElementById("filter-tipo").value;
+      const dist = document.getElementById("filter-distancia").value;
+      const desde = document.getElementById("filter-desde").value;
+      const hasta = document.getElementById("filter-hasta").value;
+      const bounds = map.getBounds();
+
+      const filtradas = CARRERAS_DATA.filter((c) => {
+        if (tipo !== "ambos" && c.tipo !== tipo) return false;
+        if (dist === "lt10" && c.distancia >= 10) return false;
+        if (dist === "10to22" && (c.distancia < 10 || c.distancia > 22)) return false;
+        if (dist === "gt22" && c.distancia <= 22) return false;
+        if (desde && c.fecha < desde) return false;
+        if (hasta && c.fecha > hasta) return false;
+        if (respetarArea && !bounds.contains([c.lat, c.lng])) return false;
+        return true;
+      });
+
+      filtradas.forEach((carrera) => {
+        const icon = createCustomIcon(carrera);
+        L.marker([carrera.lat, carrera
