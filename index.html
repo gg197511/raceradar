@@ -91,7 +91,7 @@
           </div>
         </div>
         <button class="btn-search" id="btn-buscar">Buscar en esta área</button>
-        <div class="results-count" id="results-count">Iniciando...</div>
+        <div class="results-count" id="results-count">Cargando almacén...</div>
       </section>
 
       <section class="legend-box">
@@ -124,14 +124,36 @@
     }
     window.addEventListener("error", (e) => showError(`${e.message} (línea ${e.lineno || "?"})`));
 
-    const CARRERAS_DATA = [
-      { nombre: "Mitja Marató de Tarragona", tipo: "asfalto", distancia: 21.1, fecha: "2027-01-24", ubicacion: "Tarragona", lat: 41.1189, lng: 1.2445, urlInfo: "https://www.mitjatarragona.cat/", urlInscripcion: "https://www.mitjatarragona.cat/inscripcions/", enlacesExtra: [{ titulo: "Reglamento", url: "https://www.mitjatarragona.cat/" }] },
-      { nombre: "Cursa de Vila-seca 10K", tipo: "asfalto", distancia: 10, fecha: "2027-02-14", ubicacion: "Vila-seca, Tarragona", lat: 41.1114, lng: 1.1453, urlInfo: "https://www.vilaseca.cat/", urlInscripcion: "https://www.vilaseca.cat/", enlacesExtra: [] },
-      { nombre: "Trail Montsant 25K", tipo: "trail", distancia: 25, fecha: "2027-03-07", ubicacion: "Cornudella de Montsant, Tarragona", lat: 41.2654, lng: 0.9052, urlInfo: "https://www.feec.cat/", urlInscripcion: "https://www.feec.cat/", enlacesExtra: [] },
-      { nombre: "Zurich Marató Barcelona", tipo: "asfalto", distancia: 42.2, fecha: "2027-03-14", ubicacion: "Barcelona", lat: 41.3874, lng: 2.1686, urlInfo: "https://www.zurichmaratobarcelona.es/", urlInscripcion: "https://www.zurichmaratobarcelona.es/inscripciones/", enlacesExtra: [] },
-      { nombre: "Ultra Pirineu - Marató 42K", tipo: "trail", distancia: 42, fecha: "2027-10-02", ubicacion: "Bagà, Barcelona", lat: 42.2535, lng: 1.8622, urlInfo: "https://ultrapirineu.com/", urlInscripcion: "https://ultrapirineu.com/inscripciones/", enlacesExtra: [] },
-      { nombre: "Maratón Valencia", tipo: "asfalto", distancia: 42.2, fecha: "2027-12-05", ubicacion: "Valencia", lat: 39.4549, lng: -0.3504, urlInfo: "https://www.valenciaciudaddelrunning.com/maraton/", urlInscripcion: "https://www.valenciaciudaddelrunning.com/maraton/inscripciones/", enlacesExtra: [] }
+    let CARRERAS_DATA = [];
+
+    const FALLBACK_CARRERAS = [
+      {
+        id: "mitja-tarragona-2027",
+        nombre: "Mitja Marató de Tarragona",
+        tipo: "asfalto",
+        distancia: 21.1,
+        fecha: "2027-01-24",
+        ubicacion: "Tarragona",
+        lat: 41.1189,
+        lng: 1.2445,
+        urlInfo: "https://www.mitjatarragona.cat/",
+        urlInscripcion: "https://www.mitjatarragona.cat/inscripcions/",
+        enlacesExtra: []
+      }
     ];
+
+    async function cargarAlmacenCarreras() {
+      try {
+        const resp = await fetch("./data/carreras.json", { cache: "no-store" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        CARRERAS_DATA = Array.isArray(data.carreras) ? data.carreras : [];
+      } catch (err) {
+        CARRERAS_DATA = FALLBACK_CARRERAS;
+        document.getElementById("results-count").textContent =
+          "Sin conexión al JSON; usando respaldo local";
+      }
+    }
 
     const sidebar = document.getElementById("sidebar");
     const toggleBtn = document.getElementById("toggle-sidebar");
@@ -156,13 +178,22 @@
     }
 
     function mostrarDetalle(c) {
-      const extras = (c.enlacesExtra || []).map(l => `<a class="race-link link-extra" href="${l.url}" target="_blank" rel="noopener noreferrer">🔗 ${l.titulo}</a>`).join("");
+      const infoHtml = c.urlInfo
+        ? `<a class="race-link link-primary" href="${c.urlInfo}" target="_blank" rel="noopener noreferrer">🌐 Web oficial / Información</a>`
+        : "";
+      const inscripcionHtml = c.urlInscripcion
+        ? `<a class="race-link link-inscripcion" href="${c.urlInscripcion}" target="_blank" rel="noopener noreferrer">📝 Página de inscripción</a>`
+        : "";
+      const extras = (c.enlacesExtra || [])
+        .map(l => `<a class="race-link link-extra" href="${l.url}" target="_blank" rel="noopener noreferrer">🔗 ${l.titulo}</a>`)
+        .join("");
+
       document.getElementById("detail-box").innerHTML = `
         <div class="badge-row"><span class="badge">${c.tipo === "trail" ? "▲ Trail" : "● Asfalto"}</span><span class="badge">${c.distancia} km</span></div>
         <h2 class="detail-title">${c.nombre}</h2>
         <div class="detail-meta"><span>📍 ${c.ubicacion}</span><span>📅 ${c.fecha}</span></div>
-        <a class="race-link link-primary" href="${c.urlInfo}" target="_blank" rel="noopener noreferrer">🌐 Web oficial / Información</a>
-        <a class="race-link link-inscripcion" href="${c.urlInscripcion}" target="_blank" rel="noopener noreferrer">📝 Página de inscripción</a>
+        ${infoHtml}
+        ${inscripcionHtml}
         ${extras}
       `;
       if (sidebar.classList.contains("collapsed")) toggleSidebar();
@@ -208,7 +239,7 @@
       osm.addTo(map);
       markersLayer = L.layerGroup().addTo(map);
       document.getElementById("btn-buscar").addEventListener("click", () => buscarCarreras(true));
-      buscarCarreras(false);
+      cargarAlmacenCarreras().then(() => buscarCarreras(false));
     } catch (err) {
       showError("Fallo al iniciar el mapa: " + err.message);
     }
