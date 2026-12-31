@@ -1,0 +1,36 @@
+{
+  "actualizadoEn": "2026-12-31T08:00:00Z",
+  "total": 2,
+  "carreras": [
+    {
+      "id": "mitja-tarragona-2027",
+      "nombre": "Mitja Marató de Tarragona",
+      "tipo": "asfalto",
+      "distancia": 21.1,
+      "fecha": "2027-01-24",
+      "ubicacion": "Tarragona",
+      "lat": 41.1189,
+      "lng": 1.2445,
+      "urlInfo": "https://www.mitjatarragona.cat/",
+      "urlInscripcion": "https://www.mitjatarragona.cat/inscripcions/",
+      "enlacesExtra": [
+        { "titulo": "Reglamento y recorrido", "url": "https://www.mitjatarragona.cat/" }
+      ]
+    },
+    {
+      "id": "trail-montsant-25k-2027",
+      "nombre": "Trail Montsant 25K",
+      "tipo": "trail",
+      "distancia": 25,
+      "fecha": "2027-03-07",
+      "ubicacion": "Cornudella de Montsant, Tarragona",
+      "lat": 41.2654,
+      "lng": 0.9052,
+      "urlInfo": "https://www.feec.cat/",
+      "urlInscripcion": null,
+      "enlacesExtra": [
+        { "titulo": "Calendario FEEC", "url": "https://www.feec.cat/activitats/curses-per-muntanya/" }
+      ]
+    }
+  ]
+}
