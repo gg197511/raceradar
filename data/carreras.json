@@ -1,6 +1,6 @@
 {
-  "actualizadoEn": "2027-01-01T18:06:26Z",
-  "total": 2,
+  "actualizadoEn": "2027-01-01T19:33:31Z",
+  "total": 3,
   "carreras": [
     {
       "id": "mitja-tarragona-2027",
@@ -17,6 +17,24 @@
         {
           "titulo": "Reglamento y recorrido",
           "url": "https://www.mitjatarragona.cat/"
+        }
+      ]
+    },
+    {
+      "id": "cursa-vilaseca-10k-2027",
+      "nombre": "Cursa de Vila-seca 10K",
+      "tipo": "asfalto",
+      "distancia": 10.0,
+      "fecha": "2027-02-14",
+      "ubicacion": "Vila-seca, Tarragona",
+      "lat": 41.1114,
+      "lng": 1.1453,
+      "urlInfo": "https://www.vilaseca.cat/",
+      "urlInscripcion": null,
+      "enlacesExtra": [
+        {
+          "titulo": "Ayuntamiento de Vila-seca",
+          "url": "https://www.vilaseca.cat/"
         }
       ]
     },
