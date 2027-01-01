@@ -31,5 +31,5 @@ jobs:
           if ! git diff --staged --quiet; then
             git commit -m "chore: actualizar data/carreras.json"
             git pull --rebase --autostash origin main
-            git push
+            git push origin main
           fi
