@@ -1,0 +1,34 @@
+name: Actualizar carreras
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Cada lunes a las 06:00 UTC
+  workflow_dispatch: {} # Permite lanzarlo a mano desde la pestaña Actions
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ejecutar recolector y validador
+        run: python scripts/actualizar_carreras.py
+
+      - name: Guardar cambios en data/carreras.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/carreras.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: actualizar data/carreras.json"
+            git push
+          fi
